@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { MeetingDetailsScreen } from "../MeetingDetailsScreen";
-import { createMeeting, getToken, validateMeeting } from "../../api";
+import { getToken, validateMeeting } from "../../api";
 import ConfirmBox from "../ConfirmBox";
 import WebcamOffIcon from "../../icons/WebcamOffIcon";
 import WebcamOnIcon from "../../icons/Bottombar/WebcamOnIcon";
@@ -21,6 +21,8 @@ import { useMeetingAppContext } from "../../MeetingAppContextDef";
 export function JoiningScreen({
   participantName,
   setParticipantName,
+  role,
+  meetingId,
   setMeetingId,
   setToken,
   setMicOn,
@@ -543,11 +545,17 @@ export function JoiningScreen({
                   <MeetingDetailsScreen
                     participantName={participantName}
                     setParticipantName={setParticipantName}
+                    role={role}
+                    meetingId={meetingId}
                     videoTrack={videoTrack}
                     setVideoTrack={setVideoTrack}
                     onClickStartMeeting={onClickStartMeeting}
                     onClickJoin={async (id) => {
                       const token = await getToken();
+                      if (!token) {
+                        toast("Backend is not running (python server.py / npm start)");
+                        return;
+                      }
                       const { meetingId, err } = await validateMeeting({
                         roomId: id,
                         token,
@@ -568,16 +576,6 @@ export function JoiningScreen({
                           theme: "light",
                         });
                       }
-                    }}
-                    _handleOnCreateMeeting={async () => {
-                      const token = await getToken();
-                      const { meetingId, err } = await createMeeting({ token });
-
-                      if (meetingId) {
-                        setToken(token);
-                        setMeetingId(meetingId);
-                      }
-                      return { meetingId: meetingId, err: err };
                     }}
                   />
                 </div>

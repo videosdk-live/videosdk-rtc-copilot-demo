@@ -2,7 +2,7 @@
   "name": "react-sdk-example",
   "version": "0.1.0",
   "private": true,
-  "homepage": "https://lab.videosdk.live/react-rtc-demo/",
+  "homepage": "https://poc.videosdk.live/acme-copilot/",
   "dependencies": {
     "@headlessui/react": "^2.2.0",
     "@heroicons/react": "^2.2.0",
@@ -25,11 +25,14 @@
   },
   "devDependencies": {
     "autoprefixer": "^10.4.16",
+    "concurrently": "^10.1.0",
     "postcss": "^8.4.31",
     "tailwindcss": "^3.3.5"
   },
   "scripts": {
-    "start": "react-scripts start",
+    "start": "concurrently --kill-others --names web,backend --prefix-colors blue,green \"npm:web\" \"npm:backend\"",
+    "web": "react-scripts start",
+    "backend": "cd copilot-backend && .venv/bin/python -u server.py",
     "kill-start": "sudo kill -9 `sudo lsof -t -i:3000` && yarn start",
     "build": "react-scripts build",
     "test": "react-scripts test",

@@ -1,0 +1,11 @@
+videosdk>=0.4.1
+python-dotenv>=1.0.1
+# cryptography 51 (OpenSSL 4.1.1) stops the VideoSDK Python SDK from receiving audio and video; lift once fixed
+cryptography<51
+google-genai>=3.9
+websockets>=15
+# av needs numpy to turn call audio into bytes for Sarvam
+numpy
+fastapi>=0.115
+uvicorn[standard]>=0.30
+PyJWT>=2.8

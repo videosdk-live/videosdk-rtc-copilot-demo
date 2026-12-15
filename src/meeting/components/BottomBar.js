@@ -29,7 +29,8 @@ import { OutlinedButton } from "../../components/buttons/OutlinedButton";
 import useIsTab from "../../hooks/useIsTab";
 import useIsMobile from "../../hooks/useIsMobile";
 import { MobileIconButton } from "../../components/buttons/MobileIconButton";
-import { sideBarModes } from "../../utils/common";
+import { isCopilotParticipant, sideBarModes } from "../../utils/common";
+import { ChatBubbleBottomCenterTextIcon, SparklesIcon } from "@heroicons/react/24/outline";
 import { setRelaySinkId } from "../../utils/audioOutputRelay";
 import { Dialog, Popover, Transition } from "@headlessui/react";
 import { createPopper } from "@popperjs/core";
@@ -1031,6 +1032,54 @@ const LeaveBTN = ({ setIsMeetingLeft }) => {
   );
 };
 
+const CopilotBTN = ({ isMobile, isTab }) => {
+  const { sideBarMode, setSideBarMode } = useMeetingAppContext();
+  const toggle = () =>
+    setSideBarMode((s) =>
+      s === sideBarModes.COPILOT ? null : sideBarModes.COPILOT
+    );
+
+  return isMobile || isTab ? (
+    <MobileIconButton
+      tooltipTitle={"Copilot"}
+      buttonText={"Copilot"}
+      Icon={SparklesIcon}
+      isFocused={sideBarMode === sideBarModes.COPILOT}
+      onClick={toggle}
+    />
+  ) : (
+    <OutlinedButton
+      Icon={SparklesIcon}
+      onClick={toggle}
+      isFocused={sideBarMode === sideBarModes.COPILOT}
+      tooltip="Copilot"
+    />
+  );
+};
+
+const CaptionsBTN = ({ isMobile, isTab }) => {
+  const { captionsOn, setCaptionsOn } = useMeetingAppContext();
+  const toggle = () => setCaptionsOn((on) => !on);
+  const label = captionsOn ? "Hide captions" : "Show captions";
+
+  return isMobile || isTab ? (
+    <MobileIconButton
+      tooltipTitle={label}
+      buttonText={"Captions"}
+      Icon={ChatBubbleBottomCenterTextIcon}
+      isFocused={captionsOn}
+      onClick={toggle}
+    />
+  ) : (
+    <OutlinedButton
+      Icon={ChatBubbleBottomCenterTextIcon}
+      onClick={toggle}
+      isFocused={captionsOn}
+      tooltip={label}
+    />
+  );
+};
+
 const ChatBTN = ({ isMobile, isTab }) => {
   const { sideBarMode, setSideBarMode } = useMeetingAppContext();
 
@@ -1064,6 +1113,9 @@ const ParticipantsBTN = ({ isMobile, isTab }) => {
   const { participants } = useMeeting();
   const { sideBarMode, setSideBarMode } = useMeetingAppContext();
 
+  // the copilot bot is a hidden participant; don't count it
+  const humanCount = [...participants.values()].filter((p) => !isCopilotParticipant(p)).length;
+
   return isMobile || isTab ? (
     <MobileIconButton
       tooltipTitle={"Participants"}
@@ -1076,7 +1128,7 @@ const ParticipantsBTN = ({ isMobile, isTab }) => {
           s === sideBarModes.PARTICIPANTS ? null : sideBarModes.PARTICIPANTS
         );
       }}
-      badge={`${new Map(participants)?.size}`}
+      badge={`${humanCount}`}
     />
   ) : (
     <OutlinedButton
@@ -1088,7 +1140,7 @@ const ParticipantsBTN = ({ isMobile, isTab }) => {
       }}
       isFocused={sideBarMode === sideBarModes.PARTICIPANTS}
       tooltip={"View \nParticipants"}
-      badge={`${new Map(participants)?.size}`}
+      badge={`${humanCount}`}
     />
   );
 };
@@ -1121,7 +1173,7 @@ const MeetingIdCopyBTN = () => {
   );
 };
 
-export function BottomBar({ bottomBarHeight, setIsMeetingLeft }) {
+export function BottomBar({ bottomBarHeight, setIsMeetingLeft, showCopilot }) {
   const tollTipEl = useRef();
   const isMobile = useIsMobile();
   const isTab = useIsTab();
@@ -1147,11 +1199,16 @@ export function BottomBar({ bottomBarHeight, setIsMeetingLeft }) {
       RECORDING: "RECORDING",
       PIP: "PIP",
       MEETING_ID_COPY: "MEETING_ID_COPY",
+      COPILOT: "COPILOT",
+      CAPTIONS: "CAPTIONS",
     }),
     []
   );
 
   const otherFeatures = [
+    ...(showCopilot
+      ? [{ icon: BottomBarButtonTypes.COPILOT }, { icon: BottomBarButtonTypes.CAPTIONS }]
+      : []),
     { icon: BottomBarButtonTypes.RAISE_HAND },
     { icon: BottomBarButtonTypes.PIP },
     { icon: BottomBarButtonTypes.SCREEN_SHARE },
@@ -1234,6 +1291,10 @@ export function BottomBar({ bottomBarHeight, setIsMeetingLeft }) {
                               />
                             ) : icon === BottomBarButtonTypes.PIP ? (
                               <PipBTN isMobile={isMobile} isTab={isTab} />
+                            ) : icon === BottomBarButtonTypes.COPILOT ? (
+                              <CopilotBTN isMobile={isMobile} isTab={isTab} />
+                            ) : icon === BottomBarButtonTypes.CAPTIONS ? (
+                              <CaptionsBTN isMobile={isMobile} isTab={isTab} />
                             ) : null}
                           </div>
                         );
@@ -1261,6 +1322,8 @@ export function BottomBar({ bottomBarHeight, setIsMeetingLeft }) {
         <LeaveBTN setIsMeetingLeft={setIsMeetingLeft} />
       </div>
       <div className="flex items-center justify-center">
+        {showCopilot && <CaptionsBTN isMobile={isMobile} isTab={isTab} />}
+        {showCopilot && <CopilotBTN isMobile={isMobile} isTab={isTab} />}
         <ChatBTN isMobile={isMobile} isTab={isTab} />
         <ParticipantsBTN isMobile={isMobile} isTab={isTab} />
       </div>

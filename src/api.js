@@ -1,22 +1,24 @@
 const API_BASE_URL = "https://api.videosdk.live";
-const VIDEOSDK_TOKEN = process.env.REACT_APP_VIDEOSDK_TOKEN;
-const API_AUTH_URL = process.env.REACT_APP_AUTH_URL;
+// The backend makes the VideoSDK token from the API key and secret, so the
+// secret never reaches the browser. By default it is reached through the same
+// address as the app (see src/setupProxy.js).
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || "";
+// A backend serving several orgs picks this org's keys from X-Org-Id.
+const ORG_ID = process.env.REACT_APP_ORG_ID || "";
+const BACKEND_HEADERS = {
+  ...(ORG_ID && { "X-Org-Id": ORG_ID }),
+  // Lets requests through ngrok's free-tier browser warning page.
+  ...(BACKEND_URL.includes("ngrok") && { "ngrok-skip-browser-warning": "true" }),
+};
 
 export const getToken = async () => {
-  if (VIDEOSDK_TOKEN && API_AUTH_URL) {
-    console.error(
-      "Error: Provide only ONE PARAMETER - either Token or Auth API"
-    );
-  } else if (VIDEOSDK_TOKEN) {
-    return VIDEOSDK_TOKEN;
-  } else if (API_AUTH_URL) {
-    const res = await fetch(`${API_AUTH_URL}/get-token`, {
-      method: "GET",
-    });
+  try {
+    const res = await fetch(`${BACKEND_URL}/get-token`, { headers: BACKEND_HEADERS });
     const { token } = await res.json();
     return token;
-  } else {
-    console.error("Error: ", Error("Please add a token or Auth Server URL"));
+  } catch (err) {
+    console.error("Could not get a token from the backend", err);
+    return null;
   }
 };
 
@@ -61,4 +63,18 @@ export const validateMeeting = async ({ roomId, token }) => {
     return { meetingId: null, err: data.error }
   }
 
+};
+
+export const startCopilot = async ({ meetingId }) => {
+  try {
+    const res = await fetch(`${BACKEND_URL}/copilot/start`, {
+      method: "POST",
+      headers: { ...BACKEND_HEADERS, "Content-Type": "application/json" },
+      body: JSON.stringify({ meetingId }),
+    });
+    return { ok: res.ok, ...(await res.json()) };
+  } catch (err) {
+    console.error("Copilot: could not start the bot", err);
+    return { ok: false };
+  }
 };

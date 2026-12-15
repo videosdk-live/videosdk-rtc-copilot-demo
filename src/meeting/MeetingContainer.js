@@ -12,6 +12,10 @@ import useIsTab from "../hooks/useIsTab";
 import { useMediaQuery } from "react-responsive";
 import { toast } from "react-toastify";
 import { useMeetingAppContext } from "../MeetingAppContextDef";
+import { useCopilotFeed } from "../hooks/useCopilotFeed";
+import { CopilotCaptions } from "./components/CopilotCaptions";
+import { startCopilot } from "../api";
+import { participantRoles, sideBarModes } from "../utils/common";
 import {
   connectTrackToRelay,
   shouldUseAudioRelay,
@@ -69,7 +73,7 @@ const MeetingContent = React.memo(({
   return (
     <>
       <div className={` flex flex-1 flex-row bg-gray-800 `}>
-        <div className={`flex flex-1 `}>
+        <div className={`relative flex flex-1 `}>
           {isPresenting ? (
             <PresenterView height={containerHeight - bottomBarHeight} />
           ) : null}
@@ -80,6 +84,7 @@ const MeetingContent = React.memo(({
           ) : (
             <MemorizedParticipantView isPresenting={isPresenting} />
           )}
+          <CopilotCaptions />
         </div>
 
         <SidebarConatiner
@@ -94,12 +99,19 @@ const MeetingContent = React.memo(({
 export function MeetingContainer({
   onMeetingLeave,
   setIsMeetingLeft,
+  role,
 }) {
   const {
     setSelectedMic,
     setSelectedWebcam,
     setSelectedSpeaker,
+    setSideBarMode,
+    setCopilotTurns,
+    setCopilotSuggestions,
   } = useMeetingAppContext();
+  const isUnderwriter = role === participantRoles.UNDERWRITER;
+  const copilotStartedRef = useRef(false);
+  useCopilotFeed();
 
   const { useRaisedHandParticipants } = useMeetingAppContext();
   const bottomBarHeight = 60;
@@ -197,6 +209,10 @@ export function MeetingContainer({
     setSelectedMic({ id: null, label: null })
     setSelectedWebcam({ id: null, label: null })
     setSelectedSpeaker({ id: null, label: null })
+    setCopilotTurns([]);
+    setCopilotSuggestions([]);
+    setSideBarMode(null);
+    copilotStartedRef.current = false;
     onMeetingLeave();
   }
 
@@ -218,7 +234,7 @@ export function MeetingContainer({
     });
   };
 
-  const { isMeetingJoined, localParticipant } = useMeeting({
+  const { isMeetingJoined, localParticipant, meetingId } = useMeeting({
     onEntryResponded,
     onMeetingStateChanged: ({state}) => {
       toast(`Meeting is in ${state} state`, {
@@ -240,6 +256,24 @@ export function MeetingContainer({
   useEffect(() => {
     localParticipantRef.current = localParticipant;
   }, [localParticipant]);
+
+  // The underwriter's client brings the copilot bot into the room and opens its panel.
+  useEffect(() => {
+    if (!isMeetingJoined || !isUnderwriter || copilotStartedRef.current) return;
+    copilotStartedRef.current = true;
+    setSideBarMode(sideBarModes.COPILOT);
+    startCopilot({ meetingId }).then(({ ok }) => {
+      if (!ok) {
+        toast("Copilot could not start. Is the copilot backend running?", {
+          position: "bottom-left",
+          autoClose: 5000,
+          hideProgressBar: true,
+          closeButton: false,
+          theme: "light",
+        });
+      }
+    });
+  }, [isMeetingJoined, isUnderwriter, meetingId, setSideBarMode]);
 
   usePubSub("RAISE_HAND", {
     onMessageReceived: (data) => {
@@ -316,6 +350,7 @@ export function MeetingContainer({
               <BottomBar
                 bottomBarHeight={bottomBarHeight}
                 setIsMeetingLeft={setIsMeetingLeft}
+                showCopilot={isUnderwriter}
               />
             </>
           ) : (

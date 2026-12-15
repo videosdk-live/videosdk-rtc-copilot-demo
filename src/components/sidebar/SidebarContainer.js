@@ -5,6 +5,8 @@ import useIsTab from "../../hooks/useIsTab";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { ChatPanel } from "./ChatPanel";
 import { ParticipantPanel } from "./ParticipantPanel";
+import { CopilotPanel } from "./CopilotPanel";
+import { isCopilotParticipant, sideBarModes } from "../../utils/common";
 import { Dialog, Transition } from "@headlessui/react";
 import { useMediaQuery } from "react-responsive";
 import { useMeetingAppContext } from "../../MeetingAppContextDef";
@@ -57,7 +59,11 @@ const SideBarTabView = ({
                     ? `${
                         sideBarMode.charAt(0).toUpperCase() +
                           sideBarMode.slice(1).toLowerCase() || ""
-                      } (${new Map(participants)?.size})`
+                      } (${
+                        [...participants.values()].filter(
+                          (p) => !isCopilotParticipant(p)
+                        ).length
+                      })`
                     : sideBarMode.charAt(0).toUpperCase() +
                         sideBarMode.slice(1).toLowerCase() || ""}
                 </p>
@@ -74,6 +80,8 @@ const SideBarTabView = ({
               <ParticipantPanel panelHeight={panelHeight} />
             ) : sideBarMode === "CHAT" ? (
               <ChatPanel panelHeight={panelHeight} />
+            ) : sideBarMode === sideBarModes.COPILOT ? (
+              <CopilotPanel panelHeight={panelHeight} />
             ) : null}
           </>
         </div>

@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { useMeeting } from "@videosdk.live/react-sdk";
 import { MemoizedParticipantGrid } from "../../components/ParticipantGrid";
+import { isCopilotParticipant } from "../../utils/common";
 
 const ActiveSpeakerAwareGrid = React.memo(
   ({ baseParticipantIds, isPresenting }) => {
@@ -44,16 +45,19 @@ function ParticipantsViewer({ isPresenting }) {
   } = useMeeting();
 
   const baseParticipantIds = useMemo(() => {
+    const isBot = (participantId) =>
+      isCopilotParticipant(participants.get(participantId));
     const pinnedParticipantId = [...pinnedParticipants.keys()].filter(
       (participantId) => {
-        return participantId !== localParticipant.id;
+        return participantId !== localParticipant.id && !isBot(participantId);
       }
     );
     const regularParticipantIds = [...participants.keys()].filter(
       (participantId) => {
         return (
           ![...pinnedParticipants.keys()].includes(participantId) &&
-          localParticipant.id !== participantId
+          localParticipant.id !== participantId &&
+          !isBot(participantId)
         );
       }
     );

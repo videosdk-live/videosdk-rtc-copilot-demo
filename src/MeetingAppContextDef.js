@@ -13,6 +13,10 @@ export const MeetingAppProvider = ({ children }) => {
   const [raisedHandsParticipants, setRaisedHandsParticipants] = useState([]);
   const [sideBarMode, setSideBarMode] = useState(null);
   const [pipMode, setPipMode] = useState(false);
+  // Copilot feed (underwriter only): transcript turns, LLM suggestions, captions toggle
+  const [copilotTurns, setCopilotTurns] = useState([]);
+  const [captionsOn, setCaptionsOn] = useState(true);
+  const [copilotSuggestions, setCopilotSuggestions] = useState([]);
 
   const useRaisedHandParticipants = () => {
     const raisedHandsParticipantsRef = useRef();
@@ -77,6 +81,9 @@ export const MeetingAppProvider = ({ children }) => {
         pipMode,
         isCameraPermissionAllowed,
         isMicrophonePermissionAllowed,
+        copilotTurns,
+        captionsOn,
+        copilotSuggestions,
 
         // setters
 
@@ -89,6 +96,9 @@ export const MeetingAppProvider = ({ children }) => {
         useRaisedHandParticipants,
         setIsCameraPermissionAllowed,
         setIsMicrophonePermissionAllowed,
+        setCopilotTurns,
+        setCaptionsOn,
+        setCopilotSuggestions,
       }}
     >
       {children}

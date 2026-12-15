@@ -24,5 +24,15 @@ yarn-error.log*
 yarn.lock
 package-lock.json
 
-
+# secrets: never commit real keys (the .env.example templates stay)
 .env
+.env.*
+!.env.example
+
+# python backend
+.venv/
+__pycache__/
+*.pyc
+
+# logs
+*.log

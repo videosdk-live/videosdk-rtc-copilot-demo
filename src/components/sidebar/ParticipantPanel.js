@@ -6,6 +6,7 @@ import RaiseHand from "../../icons/ParticipantTabPanel/RaiseHand";
 import VideoCamOffIcon from "../../icons/ParticipantTabPanel/VideoCamOffIcon";
 import VideoCamOnIcon from "../../icons/ParticipantTabPanel/VideoCamOnIcon";
 import { useMeetingAppContext } from "../../MeetingAppContextDef";
+import { isCopilotParticipant } from "../../utils/common";
 import { nameTructed } from "../../utils/helper";
 
 const ParticipantMicStatus = React.memo(({ participantId }) => {
@@ -59,7 +60,13 @@ function ParticipantListItem({ participantId, raisedHand }) {
 export function ParticipantPanel({ panelHeight }) {
   const { raisedHandsParticipants } = useMeetingAppContext();
   const mMeeting = useMeeting();
-  const participants = mMeeting.participants;
+  const participants = useMemo(
+    () =>
+      new Map(
+        [...mMeeting.participants].filter(([, p]) => !isCopilotParticipant(p))
+      ),
+    [mMeeting.participants]
+  );
 
   const sortedRaisedHandsParticipants = useMemo(() => {
     const participantIds = [...participants.keys()];

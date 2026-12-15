@@ -5,11 +5,17 @@ import { MeetingAppProvider } from "./MeetingAppContextDef";
 import { MeetingContainer } from "./meeting/MeetingContainer";
 import { LeaveScreen } from "./components/screens/LeaveScreen";
 import { JoiningScreen } from "./components/screens/JoiningScreen"
+import { StartPage } from "./components/screens/StartPage";
+import { readJoinLink } from "./utils/common";
+
+// Opened from a join link (?meetingId=...&role=...)? Otherwise show the start page.
+const joinLink = readJoinLink();
 
 function App() {
   const [token, setToken] = useState("");
-  const [meetingId, setMeetingId] = useState("");
+  const [meetingId, setMeetingId] = useState(joinLink?.meetingId || "");
   const [participantName, setParticipantName] = useState("");
+  const role = joinLink?.role;
   const [micOn, setMicOn] = useState(false);
   const [webcamOn, setWebcamOn] = useState(false);
   const [customAudioStream, setCustomAudioStream] = useState(null);
@@ -29,6 +35,8 @@ function App() {
     }
   }, [isMobile]);
 
+  if (!joinLink) return <StartPage />;
+
   return (
     <>
       <MeetingAppProvider>
@@ -40,6 +48,7 @@ function App() {
               micEnabled: micOn,
               webcamEnabled: webcamOn,
               name: participantName ? participantName : "TestUser",
+              metaData: { role },
               multiStream: true,
               customCameraVideoTrack: customVideoStream,
               customMicrophoneAudioTrack: customAudioStream
@@ -49,10 +58,9 @@ function App() {
             joinWithoutUserInteraction={true}
           >
             <MeetingContainer
+              role={role}
               onMeetingLeave={() => {
                 setToken("");
-                setMeetingId("");
-                setParticipantName("");
                 setWebcamOn(false);
                 setMicOn(false);
                 setMeetingStarted(false);
@@ -68,6 +76,8 @@ function App() {
           <JoiningScreen
             participantName={participantName}
             setParticipantName={setParticipantName}
+            role={role}
+            meetingId={meetingId}
             setMeetingId={setMeetingId}
             setToken={setToken}
             micOn={micOn}

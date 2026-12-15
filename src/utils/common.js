@@ -50,7 +50,48 @@ export const nameTructed = (name, tructedLength) => {
 export const sideBarModes = {
   PARTICIPANTS: "PARTICIPANTS",
   CHAT: "CHAT",
+  COPILOT: "COPILOT",
 };
+
+// Roles carried in each participant's metaData.role (must match copilot-backend/config.py)
+export const participantRoles = {
+  UNDERWRITER: "underwriter",
+  STUDENT: "student",
+  COAPPLICANT: "coapplicant",
+  COPILOT: "copilot",
+};
+
+// The roles a person can join as, in the order the start page lists them.
+export const joinRoles = [
+  { role: participantRoles.UNDERWRITER, label: "Underwriter" },
+  { role: participantRoles.STUDENT, label: "Student" },
+  { role: participantRoles.COAPPLICANT, label: "Co-applicant", optional: true },
+];
+
+export const roleLabel = (role) =>
+  joinRoles.find((r) => r.role === role)?.label || role;
+
+// Join links look like ...?meetingId=abcd-efgh-ijkl&role=student
+export const meetingLink = (meetingId, role) => {
+  const url = new URL(window.location.href);
+  url.search = new URLSearchParams({ meetingId, role }).toString();
+  url.hash = "";
+  return url.toString();
+};
+
+export const readJoinLink = () => {
+  const params = new URLSearchParams(window.location.search);
+  const meetingId = params.get("meetingId") || "";
+  const role = params.get("role") || "";
+  const valid =
+    /^\w{4}-\w{4}-\w{4}$/.test(meetingId) &&
+    joinRoles.some((r) => r.role === role);
+  return valid ? { meetingId, role } : null;
+};
+
+// The copilot bot is a silent participant; it is never shown in the grid or lists.
+export const isCopilotParticipant = (participant) =>
+  participant?.metaData?.role === participantRoles.COPILOT;
 
 export function debounce(func, wait, immediate) {
   var timeout;
